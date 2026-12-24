@@ -1,0 +1,23 @@
+# Maven / Java
+target/
+*.jar
+*.war
+*.class
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Logs & runtime
+logs/
+*.log
+
+# Node / Angular
+angular-ui/node_modules/
+angular-ui/dist/
+angular-ui/.angular/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

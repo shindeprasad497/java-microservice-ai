@@ -1,0 +1,118 @@
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <h2>Microservices AI</h2>
+      <span class="badge">Spring AI + Gemini</span>
+    </div>
+
+    <button class="new-chat-btn" (click)="newChat()">+ New Chat</button>
+
+    <div class="history-label">Chat History</div>
+    <div class="session-list">
+      <div
+        *ngFor="let session of sessions"
+        class="session-item"
+        [class.active]="session.id === selectedSessionId"
+        (click)="selectSession(session.id)"
+      >
+        <span class="session-title">{{ session.title }}</span>
+        <button class="delete-btn" (click)="deleteSession(session.id, $event)" title="Delete chat">×</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="tabs">
+        <button [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'">AI Copilot Chat</button>
+        <button [class.active]="activeTab === 'store'" (click)="activeTab = 'store'; refreshStoreData()">Store &amp; Orders</button>
+      </div>
+    </header>
+
+    <section *ngIf="activeTab === 'chat'" class="chat-panel">
+      <div class="messages">
+        <div *ngIf="messages.length === 0" class="empty-state">
+          <h3>Ask your Microservices Copilot</h3>
+          <p>Connected to Product, Inventory, and Order microservices via Spring AI Tool Calling.</p>
+          <div class="quick-prompts">
+            <button *ngFor="let qp of quickPrompts" (click)="sendPrompt(qp)">{{ qp }}</button>
+          </div>
+        </div>
+
+        <div *ngFor="let msg of messages" class="message-row" [class.user]="msg.role === 'USER'">
+          <div class="bubble">
+            <div class="role">{{ msg.role === 'USER' ? 'You' : 'Gemini Copilot' }}</div>
+            <div class="text">{{ msg.content }}</div>
+          </div>
+        </div>
+
+        <div *ngIf="isSending" class="message-row">
+          <div class="bubble typing">Thinking &amp; querying microservices...</div>
+        </div>
+      </div>
+
+      <form class="composer" (ngSubmit)="sendPrompt()">
+        <input
+          type="text"
+          [(ngModel)]="promptText"
+          name="prompt"
+          placeholder="Ask about products, stock, or place/cancel an order..."
+          [disabled]="isSending"
+        />
+        <button type="submit" [disabled]="isSending || !promptText.trim()">Send</button>
+      </form>
+    </section>
+
+    <section *ngIf="activeTab === 'store'" class="store-panel">
+      <div class="section-header">
+        <h3>Product Catalog &amp; Live Inventory</h3>
+        <button class="refresh-btn" (click)="refreshStoreData()">Refresh</button>
+      </div>
+      <div class="grid">
+        <div class="card" *ngFor="let p of products">
+          <div class="card-top">
+            <span class="sku">{{ p.sku }}</span>
+            <span class="stock">Stock: {{ inventoryMap[p.sku]?.availableQuantity ?? '-' }}</span>
+          </div>
+          <h4>{{ p.name }}</h4>
+          <p>{{ p.description }}</p>
+          <div class="card-bottom">
+            <span class="price">${{ p.price }}</span>
+            <button (click)="orderOne(p.sku)">Order 1</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top: 24px;">
+        <h3>Recent Orders</h3>
+      </div>
+      <table class="orders-table" *ngIf="orders.length > 0; else noOrders">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of orders">
+            <td>{{ o.orderNumber }}</td>
+            <td>{{ o.productName }} ({{ o.sku }})</td>
+            <td>{{ o.quantity }}</td>
+            <td>${{ o.totalPrice }}</td>
+            <td><span class="status" [class.cancelled]="o.status === 'CANCELLED'">{{ o.status }}</span></td>
+            <td>
+              <button *ngIf="o.status === 'CONFIRMED'" class="cancel-btn" (click)="cancelOrder(o.orderNumber)">Cancel</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noOrders>
+        <p class="muted">No orders yet. Place one above or ask the AI Copilot!</p>
+      </ng-template>
+    </section>
+  </main>
+</div>
