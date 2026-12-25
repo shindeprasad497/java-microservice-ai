@@ -1,6 +1,6 @@
 # Java Microservices + Spring AI Gemini Copilot + Angular UI
 
-A full-stack microservices application using **Java 17**, **Spring Boot 3.5**, **Spring Cloud (Eureka + Gateway)**, **Resilience4j**, **Spring AI (Google Gemini)**, **Local PostgreSQL** (Database-per-Service via isolated schemas), and **Angular 19**.
+A full-stack microservices application using **Java 25**, **Spring Boot 3.5**, **Spring Cloud (Eureka + Gateway)**, **Resilience4j**, **Spring AI (Google Gemini)**, **Local PostgreSQL** (Database-per-Service via isolated schemas), and **Angular 19**.
 
 ## Services & Ports
 
@@ -18,8 +18,8 @@ A full-stack microservices application using **Java 17**, **Spring Boot 3.5**, *
 
 ## Prerequisites
 
-- **Java 17** (`JAVA_HOME` pointing to JDK 17)
-- **Maven 3.8+**
+- **Java 25** (`JAVA_HOME` pointing to JDK 25)
+- **Maven 3.9+**
 - **Local PostgreSQL** running on `localhost:5432`
 - **Node.js 20+** (for Angular UI)
 - **`GEMINI_API_KEY`** from Google AI Studio
@@ -29,7 +29,7 @@ A full-stack microservices application using **Java 17**, **Spring Boot 3.5**, *
 ## Environment Variables (PowerShell)
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17.0.2"
+$env:JAVA_HOME = "C:\Users\Prasad Shinde\.jdk\jdk-25.0.2"
 $env:DB_HOST = "localhost"
 $env:DB_PORT = "5432"
 $env:DB_NAME = "postgres"

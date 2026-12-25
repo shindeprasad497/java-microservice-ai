@@ -12,7 +12,7 @@ function Get-EnvOrRegistry([string]$Name, [string]$DefaultValue = "") {
 }
 
 # Ensure JAVA_HOME points to JDK root (without \bin)
-$javaHome = Get-EnvOrRegistry "JAVA_HOME" "C:\Program Files\Java\jdk-17.0.2"
+$javaHome = Get-EnvOrRegistry "JAVA_HOME" "C:\Users\Prasad Shinde\.jdk\jdk-25.0.2"
 if ($javaHome -like "*\bin") {
     $javaHome = Split-Path -Parent $javaHome
 }
