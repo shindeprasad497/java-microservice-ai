@@ -1,13 +1,20 @@
 <div class="layout">
   <aside class="sidebar">
     <div class="brand">
-      <h2>Microservices AI</h2>
-      <span class="badge">Spring AI + Gemini</span>
+      <div class="brand-title">
+        <span class="gemini-spark">✦</span>
+        <div>
+          <h2>Microservices AI</h2>
+          <span class="brand-sub">Spring AI · Gemini 3.5</span>
+        </div>
+      </div>
     </div>
 
-    <button class="new-chat-btn" (click)="newChat()">+ New Chat</button>
+    <button class="new-chat-btn" (click)="newChat()">
+      <span>+</span> New Chat
+    </button>
 
-    <div class="history-label">Chat History</div>
+    <div class="history-label">Recent Conversations</div>
     <div class="session-list">
       <div
         *ngFor="let session of sessions"
@@ -15,52 +22,141 @@
         [class.active]="session.id === selectedSessionId"
         (click)="selectSession(session.id)"
       >
+        <span class="session-icon">💬</span>
         <span class="session-title">{{ session.title }}</span>
         <button class="delete-btn" (click)="deleteSession(session.id, $event)" title="Delete chat">×</button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="status-title">Connected Services</div>
+      <div class="service-pills">
+        <span class="svc-dot"><i></i>Gateway</span>
+        <span class="svc-dot"><i></i>Products</span>
+        <span class="svc-dot"><i></i>Inventory</span>
+        <span class="svc-dot"><i></i>Orders</span>
       </div>
     </div>
   </aside>
 
   <main class="main-area">
     <header class="topbar">
-      <div class="tabs">
-        <button [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'">AI Copilot Chat</button>
-        <button [class.active]="activeTab === 'store'" (click)="activeTab = 'store'; refreshStoreData()">Store &amp; Orders</button>
+      <div class="topbar-left">
+        <div class="tabs">
+          <button [class.active]="activeTab === 'chat'" (click)="switchTab('chat')">
+            <span class="tab-spark">✦</span> AI Copilot
+          </button>
+          <button [class.active]="activeTab === 'store'" (click)="switchTab('store')">
+            Store &amp; Orders
+          </button>
+        </div>
+        <span class="model-pill" *ngIf="activeTab === 'chat'">
+          <span class="pulse-dot"></span> gemini-3.5-flash-lite
+        </span>
+      </div>
+
+      <div class="user-area">
+        <button class="user-pill" (click)="toggleUserMenu()" title="Logged-in user">
+          <span class="avatar">
+            {{ userInitials }}
+            <span class="online-dot"></span>
+          </span>
+          <span class="user-meta">
+            <span class="user-name">{{ currentUser.name }}</span>
+            <span class="user-handle">&#64;{{ currentUser.handle }} · {{ currentUser.role }}</span>
+          </span>
+          <span class="chevron">▾</span>
+        </button>
+
+        <div class="user-popover" *ngIf="showUserMenu">
+          <div class="popover-header">Signed in as</div>
+          <label class="field">
+            <span>Display Name</span>
+            <input type="text" [(ngModel)]="editUserName" placeholder="Your name" />
+          </label>
+          <label class="field">
+            <span>Username / Handle</span>
+            <input type="text" [(ngModel)]="editUserHandle" placeholder="username" />
+          </label>
+          <div class="popover-actions">
+            <button type="button" class="btn-secondary" (click)="showUserMenu = false">Cancel</button>
+            <button type="button" class="btn-primary" (click)="saveUserProfile()">Save</button>
+          </div>
+        </div>
       </div>
     </header>
 
     <section *ngIf="activeTab === 'chat'" class="chat-panel">
-      <div class="messages">
-        <div *ngIf="messages.length === 0" class="empty-state">
-          <h3>Ask your Microservices Copilot</h3>
-          <p>Connected to Product, Inventory, and Order microservices via Spring AI Tool Calling.</p>
-          <div class="quick-prompts">
-            <button *ngFor="let qp of quickPrompts" (click)="sendPrompt(qp)">{{ qp }}</button>
+      <div class="aurora-bg"></div>
+
+      <div class="messages" #messagesContainer>
+        <div *ngIf="messages.length === 0 && !isSending" class="empty-state">
+          <div class="hero-orb">✦</div>
+          <h1>How can I help with your store today?</h1>
+          <p>I can inspect live inventory, search products, place orders, and manage cancellations across your Spring Boot microservices.</p>
+          <div class="starter-grid">
+            <button class="starter-card" *ngFor="let card of starterCards" (click)="sendPrompt(card.prompt)">
+              <span class="starter-icon">{{ card.icon }}</span>
+              <span class="starter-text">
+                <strong>{{ card.title }}</strong>
+                <span>{{ card.prompt }}</span>
+              </span>
+            </button>
           </div>
         </div>
 
-        <div *ngFor="let msg of messages" class="message-row" [class.user]="msg.role === 'USER'">
-          <div class="bubble">
-            <div class="role">{{ msg.role === 'USER' ? 'You' : 'Gemini Copilot' }}</div>
-            <div class="text">{{ msg.content }}</div>
+        <div class="messages-stack" *ngIf="messages.length > 0 || isSending">
+          <div *ngFor="let msg of messages; let i = index" class="message-row" [class.user]="msg.role === 'USER'">
+            <div class="msg-avatar" [class.user-av]="msg.role === 'USER'">
+              {{ msg.role === 'USER' ? userInitials : '✦' }}
+            </div>
+            <div class="bubble">
+              <div class="bubble-meta">
+                <span class="role">{{ msg.role === 'USER' ? currentUser.name : 'Gemini Copilot' }}</span>
+                <div class="meta-right">
+                  <span class="time" *ngIf="msg.createdAt">{{ msg.createdAt | date:'shortTime' }}</span>
+                  <button
+                    *ngIf="msg.role === 'ASSISTANT'"
+                    type="button"
+                    class="copy-btn"
+                    (click)="copyMessage(msg.content, i)"
+                    title="Copy response"
+                  >
+                    {{ copiedMessageIndex === i ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+              </div>
+              <div class="text" [innerHTML]="formatMarkdown(msg.content)"></div>
+            </div>
           </div>
-        </div>
 
-        <div *ngIf="isSending" class="message-row">
-          <div class="bubble typing">Thinking &amp; querying microservices...</div>
+          <div *ngIf="isSending" class="message-row">
+            <div class="msg-avatar thinking-av">✦</div>
+            <div class="bubble typing">
+              <span class="dots"><span></span><span></span><span></span></span>
+              <span>Gemini is querying microservices...</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <form class="composer" (ngSubmit)="sendPrompt()">
-        <input
-          type="text"
-          [(ngModel)]="promptText"
-          name="prompt"
-          placeholder="Ask about products, stock, or place/cancel an order..."
-          [disabled]="isSending"
-        />
-        <button type="submit" [disabled]="isSending || !promptText.trim()">Send</button>
-      </form>
+      <div class="composer-wrap">
+        <form class="composer" (ngSubmit)="sendPrompt()">
+          <input
+            type="text"
+            [(ngModel)]="promptText"
+            name="prompt"
+            placeholder="Message Gemini Copilot — e.g. 'Check stock for SKU-1001' or 'Order 1 mouse'..."
+            [disabled]="isSending"
+            autocomplete="off"
+          />
+          <button type="submit" [disabled]="isSending || !promptText.trim()">
+            <span>Send</span>
+            <span class="send-arrow">↑</span>
+          </button>
+        </form>
+        <div class="composer-hint">Powered by Spring AI Tool Calling · Connected to PostgreSQL &amp; Eureka</div>
+      </div>
     </section>
 
     <section *ngIf="activeTab === 'store'" class="store-panel">
@@ -75,7 +171,7 @@
             <span class="stock">Stock: {{ inventoryMap[p.sku]?.availableQuantity ?? '-' }}</span>
           </div>
           <h4>{{ p.name }}</h4>
-          <p>{{ p.description }}</p>
+          <p class="desc">{{ p.description }}</p>
           <div class="card-bottom">
             <span class="price">${{ p.price }}</span>
             <button (click)="orderOne(p.sku)">Order 1</button>
@@ -83,7 +179,7 @@
         </div>
       </div>
 
-      <div class="section-header" style="margin-top: 24px;">
+      <div class="section-header" style="margin-top: 28px;">
         <h3>Recent Orders</h3>
       </div>
       <table class="orders-table" *ngIf="orders.length > 0; else noOrders">
@@ -99,8 +195,8 @@
         </thead>
         <tbody>
           <tr *ngFor="let o of orders">
-            <td>{{ o.orderNumber }}</td>
-            <td>{{ o.productName }} ({{ o.sku }})</td>
+            <td class="mono">{{ o.orderNumber }}</td>
+            <td>{{ o.productName }} <span class="muted">({{ o.sku }})</span></td>
             <td>{{ o.quantity }}</td>
             <td>${{ o.totalPrice }}</td>
             <td><span class="status" [class.cancelled]="o.status === 'CANCELLED'">{{ o.status }}</span></td>
